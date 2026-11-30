@@ -964,10 +964,6 @@ if Code.ensure_loaded?(Tds) do
     defp expr(true, _sources, _query), do: "1"
     defp expr(false, _sources, _query), do: "0"
 
-    defp expr(literal, _sources, _query) when is_binary(literal) do
-      "'#{escape_string(literal)}'"
-    end
-
     defp expr(literal, _sources, _query) when is_integer(literal) do
       Integer.to_string(literal)
     end

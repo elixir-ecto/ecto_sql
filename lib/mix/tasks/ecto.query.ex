@@ -194,7 +194,7 @@ defmodule Mix.Tasks.Ecto.Query do
       [:__meta__ | unloaded_associations(schema, struct)] ++ schema.__schema__(:redact_fields)
 
     infos =
-      for %{field: field} = info <- schema.__info__(:struct),
+      for %{field: field} = info <- schema.__info__(:struct) || [],
           field not in [:__struct__, :__exception__ | drop_fields],
           do: info
 

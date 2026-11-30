@@ -1,5 +1,24 @@
 # Changelog for v3.x
 
+## v3.15.0 (2026-11-30)
+
+### Enhancements
+
+  * [migrations] Add `before_transaction/1` and `after_transaction/1` migration callbacks
+  * [migrations] Raise on unknown column options
+  * [mix] Add `mix ecto.query` task, with `--explain` and `--to-sql` options
+  * [sql] Add adapter level read-only transaction support
+
+### Bug fixes
+
+  * [migrations] Fix migrator version bookkeeping on errors
+  * [mysql] Escape backslashes in JSON path keys
+  * [postgres] Fix JSON literal escaping
+  * [postgres] Fix SQL for modifying a column to `:identity`
+  * [postgres] Fix invalid SQL related to collation
+  * [postgres] Log DDL `WARNING` messages with the `:warning` level instead of the deprecated `:warn`
+  * [sql] Fix operator precedence issues when combining `not`, `in`, and `is_nil` operands
+
 ## v3.14.0 (2026-05-19)
 
 ### Enhancements
