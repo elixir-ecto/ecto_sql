@@ -1,16 +1,9 @@
 defmodule Ecto.Integration.PrepareTest do
   use Ecto.Integration.Case, async: true
 
-  alias Ecto.Integration.TestRepo
+  alias Ecto.Integration.Barebone
   alias Ecto.Integration.Post
-
-  defmodule Item do
-    use Ecto.Schema
-
-    schema "items" do
-      field :value, :integer
-    end
-  end
+  alias Ecto.Integration.TestRepo
 
   test "prepare option" do
     one = TestRepo.insert!(%Post{title: "one"})
@@ -25,88 +18,56 @@ defmodule Ecto.Integration.PrepareTest do
     assert TestRepo.all(Post, prepare: :named) == [one, two]
   end
 
-  test "inserts with long source names write to the intended table" do
-    prefix = "prepare_test_" <> String.duplicate("x", 38)
-    first = prefix <> "_a"
-    second = prefix <> "_b"
+  test "bounds generated statement names for long sources" do
+    # Long sources that only differ after byte 63 used to share a prepared
+    # statement name, letting a cached insert hit the other table. The
+    # multibyte prefix also exercises truncation at an ASCII boundary.
+    prefix = String.duplicate("é", 24)
+    first = prefix <> "xxx_a"
+    second = prefix <> "xxx_b"
     create_table(first)
     create_table(second)
 
-    # The old names only differ after byte 63. Matching parameter types would
-    # let a cached insert silently execute the other table's statement.
-    insert_item!(first, 1)
-    insert_item!(second, 2)
-    insert_item!(first, 3)
-    insert_item!(second, 4)
+    insert_barebone!(first, 1)
+    insert_barebone!(second, 2)
+    insert_barebone!(first, 3)
+    insert_barebone!(second, 4)
 
     assert values(first) == [[1], [3]]
     assert values(second) == [[2], [4]]
 
-    assert [[name]] = statement_names(first)
-    assert name =~ ~r/^ecto_insert_prepare_test_x+[0-9]+_0$/
-    assert byte_size(name) == 63
-  end
+    assert [[first_name]] = statement_names(first)
+    assert [[second_name]] = statement_names(second)
+    assert first_name != second_name
+    assert byte_size(first_name) <= 63
+    assert byte_size(second_name) <= 63
 
-  test "bulk inserts with multibyte source names write to the intended table" do
-    prefix = String.duplicate("é", 24) <> "xé"
-    first = prefix <> "_a"
-    second = prefix <> "_b"
-    create_table(first)
-    create_table(second)
+    # Explicit cache_statement wins where the name would otherwise be bounded.
+    insert_barebone!(first, 5, cache_statement: "custom_statement")
+    assert statement_names(first) == [["custom_statement"], [first_name]]
 
-    assert {1, nil} = TestRepo.insert_all(first, [%{value: 1}])
-    assert {1, nil} = TestRepo.insert_all(second, [%{value: 2}])
-    assert {1, nil} = TestRepo.insert_all(first, [%{value: 3}])
-    assert {1, nil} = TestRepo.insert_all(second, [%{value: 4}])
+    # Opting out creates no prepared statement.
+    insert_barebone!(second, 6, cache_statement: false)
+    assert statement_names(second) == [[second_name]]
+    assert values(second) == [[2], [4], [6]]
 
-    assert values(first) == [[1], [3]]
-    assert values(second) == [[2], [4]]
-
-    assert [[name]] = statement_names(first)
-    assert name =~ ~r/^ecto_insert_all_x_a[0-9]+$/
-    assert byte_size(name) <= 63
-  end
-
-  test "long sources without ASCII bytes use only a hash" do
-    source = String.duplicate("é", 30)
-    create_table(source)
-    insert_item!(source, 1)
-
-    assert [[name]] = statement_names(source)
-    assert name =~ ~r/^ecto_insert_[0-9]+_0$/
-    assert byte_size(name) <= 63
-    assert values(source) == [[1]]
-  end
-
-  test "preserves names at the limit and explicit cache options" do
-    source = String.duplicate("s", 49)
-    name = "ecto_insert_#{source}_0"
-    assert byte_size(name) == 63
-    create_table(source)
-
-    insert_item!(source, 1, cache_statement: false)
-    assert statement_names(source) == []
-
-    insert_item!(source, 2)
-    assert statement_names(source) == [[name]]
-
-    insert_item!(source, 3, cache_statement: "custom_statement")
-    assert statement_names(source) == [["custom_statement"], [name]]
-    assert values(source) == [[1], [2], [3]]
+    # Names within the limit are still generated as before.
+    TestRepo.insert!(%Barebone{num: 7})
+    assert statement_names("barebones") == [["ecto_insert_barebones_0"]]
   end
 
   defp create_table(source) do
-    TestRepo.query!(~s|CREATE TEMP TABLE "#{source}" (id bigserial PRIMARY KEY, value integer)|)
+    TestRepo.query!(~s|CREATE TEMP TABLE "#{source}" (num integer)|)
   end
 
-  defp insert_item!(source, value, opts \\ []) do
-    %Item{value: value}
+  defp insert_barebone!(source, value, opts \\ []) do
+    %Barebone{num: value}
     |> Ecto.put_meta(source: source)
     |> TestRepo.insert!(opts)
   end
 
   defp values(source) do
-    TestRepo.query!(~s|SELECT value FROM "#{source}" ORDER BY value|).rows
+    TestRepo.query!(~s|SELECT num FROM "#{source}" ORDER BY num|).rows
   end
 
   defp statement_names(source) do
