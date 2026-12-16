@@ -987,7 +987,7 @@ defmodule Ecto.Adapters.SQL do
 
     opts =
       if is_nil(Keyword.get(opts, :cache_statement)) do
-        [{:cache_statement, "ecto_insert_all_#{source}"} | opts]
+        [{:cache_statement, cache_statement_name("ecto_insert_all_", source)} | opts]
       else
         opts
       end
@@ -1186,7 +1186,8 @@ defmodule Ecto.Adapters.SQL do
       ) do
     opts =
       if is_nil(Keyword.get(opts, :cache_statement)) do
-        [{:cache_statement, "ecto_#{operation}_#{source}_#{length(params)}"} | opts]
+        name = cache_statement_name("ecto_#{operation}_", source, "_#{length(params)}")
+        [{:cache_statement, name} | opts]
       else
         opts
       end
@@ -1215,6 +1216,32 @@ defmodule Ecto.Adapters.SQL do
         end
     end
   end
+
+  # Fit PostgreSQL's default 63-byte limit so the client and server agree on
+  # their cache keys.
+  @max_cache_statement_name_size 63
+
+  defp cache_statement_name(prefix, source, suffix \\ "") do
+    source = to_string(source)
+    name = prefix <> source <> suffix
+
+    if byte_size(name) <= @max_cache_statement_name_size do
+      name
+    else
+      hash = Integer.to_string(:erlang.phash2(name))
+      budget = @max_cache_statement_name_size - byte_size(prefix <> hash <> suffix)
+      prefix <> ascii_prefix(source, budget) <> hash <> suffix
+    end
+  end
+
+  defp ascii_prefix(_, size) when size <= 0, do: ""
+  defp ascii_prefix(<<>>, _), do: ""
+
+  defp ascii_prefix(<<byte, rest::binary>>, size) when byte < 128 do
+    <<byte, ascii_prefix(rest, size - 1)::binary>>
+  end
+
+  defp ascii_prefix(<<_, rest::binary>>, size), do: ascii_prefix(rest, size)
 
   ## Transactions
 
