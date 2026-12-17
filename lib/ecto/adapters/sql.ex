@@ -430,7 +430,7 @@ defmodule Ecto.Adapters.SQL do
 
   It's safe to execute it for updates and deletes, no data change will be committed:
 
-      iex> MyRepo.explain(Repo, :update_all, from(p in Post, update: [set: [title: "new title"]]))
+      iex> MyRepo.explain(:update_all, from(p in Post, update: [set: [title: "new title"]]))
       "Update on posts p0  (cost=0.00..11.70 rows=170 width=449)\\n  ->  Seq Scan on posts p0  (cost=0.00..11.70 rows=170 width=449)"
 
   This function is also available under the repository with name `explain`:
