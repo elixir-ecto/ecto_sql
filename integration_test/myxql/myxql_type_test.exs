@@ -11,6 +11,21 @@ defmodule Ecto.Integration.MyXQLTypeTest do
     end
   end
 
+  test "arithmetic on decimal and float types" do
+    TestRepo.insert!(%Ecto.Integration.Post{visits: 10})
+
+    query = from p in Ecto.Integration.Post, select: type(p.visits, :float) * 2
+    assert TestRepo.all(query) == [20]
+
+    query =
+      from p in Ecto.Integration.Post,
+        where: type(p.visits, :decimal) * 2 == 20,
+        select: type(p.visits, :decimal) / 4
+
+    assert [result] = TestRepo.all(query)
+    assert Decimal.equal?(result, "2.5")
+  end
+
   test "bit" do
     TestRepo.insert_all("bits", [[bit: <<1::1>>], [bit: <<0::1>>]])
 

@@ -675,6 +675,19 @@ defmodule Ecto.Adapters.MyXQLTest do
     assert all(query) == "SELECT TRUE FROM `schema3` AS s0 ORDER BY s0.`binary` + 0"
   end
 
+  test "decimal and float types inside other expressions" do
+    for type <- [:decimal, :float] do
+      query = Schema |> select([r], type(r.x, ^type) * 2) |> plan()
+      assert all(query) == ~s{SELECT (s0.`x` + 0) * 2 FROM `schema` AS s0}
+
+      query = Schema |> select([r], 10 / type(^"4", ^type)) |> plan()
+      assert all(query) == ~s{SELECT 10 / (? + 0) FROM `schema` AS s0}
+
+      query = Schema |> select([r], fragment("? DIV 2", type(r.x, ^type))) |> plan()
+      assert all(query) == ~s{SELECT (s0.`x` + 0) DIV 2 FROM `schema` AS s0}
+    end
+  end
+
   test "fragments" do
     query = Schema |> select([r], fragment("now")) |> plan()
     assert all(query) == ~s{SELECT now FROM `schema` AS s0}

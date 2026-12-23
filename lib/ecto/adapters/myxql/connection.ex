@@ -953,6 +953,11 @@ if Code.ensure_loaded?(MyXQL) do
     defp op_to_binary({:in, _, [_, _]} = expr, sources, query),
       do: paren_expr(expr, sources, query)
 
+    # Decimals and floats are cast with "+ 0", see expr/3
+    defp op_to_binary(%Ecto.Query.Tagged{type: type} = expr, sources, query)
+         when type in [:decimal, :float],
+         do: paren_expr(expr, sources, query)
+
     defp op_to_binary(expr, sources, query),
       do: expr(expr, sources, query)
 
