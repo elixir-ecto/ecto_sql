@@ -494,6 +494,25 @@ defmodule Ecto.Adapters.MyXQLTest do
              ~s{SELECT s0.`x` FROM `schema` AS s0 ORDER BY exists((SELECT ss0.`x` AS `result` FROM `schema` AS ss0 WHERE (ss0.`x` = s0.`x`)))}
   end
 
+  test "order by and group by scalar subquery" do
+    subquery =
+      from other_schema in "schema",
+        where: other_schema.x == parent_as(:r).x,
+        select: other_schema.y,
+        limit: 1
+
+    subquery_text =
+      ~s{(SELECT ss0.`y` AS `y` FROM `schema` AS ss0 WHERE (ss0.`x` = s0.`x`) LIMIT 1)}
+
+    query = from(r in Schema, as: :r, order_by: [desc: subquery(subquery)], select: r.x) |> plan()
+
+    assert all(query) == ~s{SELECT s0.`x` FROM `schema` AS s0 ORDER BY #{subquery_text} DESC}
+
+    query = from(r in Schema, as: :r, group_by: subquery(subquery), select: count()) |> plan()
+
+    assert all(query) == ~s{SELECT count(*) FROM `schema` AS s0 GROUP BY #{subquery_text}}
+  end
+
   test "union and union all" do
     base_query =
       Schema |> select([r], r.x) |> order_by(fragment("rand")) |> offset(10) |> limit(5)

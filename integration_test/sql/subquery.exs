@@ -123,6 +123,17 @@ defmodule Ecto.Integration.SubQueryTest do
     assert [%{visits: 11}, %{visits: 10}] = TestRepo.all(query)
   end
 
+  @tag :subquery_in_order_by
+  test "scalar subqueries in order by" do
+    TestRepo.insert!(%Post{visits: 10, title: "hello"})
+    TestRepo.insert!(%Post{visits: 11, title: "hello"})
+
+    visits = from p in Post, where: p.id == parent_as(:p).id, select: p.visits
+    query = from p in Post, as: :p, order_by: [desc: subquery(visits)]
+
+    assert [%{visits: 11}, %{visits: 10}] = TestRepo.all(query)
+  end
+
   @tag :multicolumn_distinct
   @tag :subquery_in_distinct
   test "subqueries in distinct" do
@@ -149,5 +160,17 @@ defmodule Ecto.Integration.SubQueryTest do
     |> Enum.zip([Decimal.new(11), Decimal.new(20)])
     |> Enum.all?(fn {a, b} -> Decimal.eq?(a, b) end)
     |> assert()
+  end
+
+  @tag :subquery_in_group_by
+  test "scalar subqueries in group by" do
+    TestRepo.insert!(%Post{visits: 10, title: "hello1"})
+    TestRepo.insert!(%Post{visits: 10, title: "hello2"})
+    TestRepo.insert!(%Post{visits: 11, title: "hello"})
+
+    visits = from p in Post, where: p.id == parent_as(:p).id, select: p.visits
+    query = from p in Post, as: :p, select: count(), group_by: subquery(visits), order_by: count()
+
+    assert TestRepo.all(query) == [1, 2]
   end
 end
