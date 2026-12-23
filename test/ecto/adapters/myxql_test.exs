@@ -1704,6 +1704,71 @@ defmodule Ecto.Adapters.MyXQLTest do
                ~s{SET s0.`y` = v1.`num` WHERE (s0.`x` = v1.`num`) AND (v1.`num` = ?)}
   end
 
+  test "update_all with parameters in join sources" do
+    values = [%{num: 1}]
+    types = %{num: :integer}
+    message = ~r"does not support fragments or values lists with parameters in update_all joins"
+
+    # Parameters in the updates come first in the planner but last in the SQL
+    query =
+      from(s in "schema",
+        join: v in values(values, types),
+        on: s.x == v.num,
+        update: [set: [y: ^1]]
+      )
+
+    assert_raise Ecto.QueryError, message, fn -> query |> plan(:update_all) |> update_all() end
+
+    query =
+      from(s in "schema",
+        join: f in fragment("SELECT ? AS num", ^1),
+        on: s.x == f.num,
+        update: [set: [y: fragment("? + ?", s.y, type(^1, :integer))]]
+      )
+
+    assert_raise Ecto.QueryError, message, fn -> query |> plan(:update_all) |> update_all() end
+
+    # The same for conditions of previous joins
+    query =
+      from(s in "schema",
+        join: s2 in "schema2",
+        on: s.x == s2.x and s2.y == ^1,
+        join: v in values(values, types),
+        on: s.x == v.num,
+        update: [set: [y: v.num]]
+      )
+
+    assert_raise Ecto.QueryError, message, fn -> query |> plan(:update_all) |> update_all() end
+
+    # Parameters in the condition of the same join and in the wheres are fine
+    query =
+      from(s in "schema",
+        join: f in fragment("SELECT ? AS num", ^1),
+        on: s.x == f.num and s.y == ^2,
+        where: s.z == ^3,
+        update: [set: [y: f.num]]
+      )
+
+    assert query |> plan(:update_all) |> update_all() ==
+             ~s{UPDATE `schema` AS s0, (SELECT ? AS num) AS f1 SET s0.`y` = f1.`num` } <>
+               ~s{WHERE ((s0.`x` = f1.`num`) AND (s0.`y` = ?)) AND (s0.`z` = ?)}
+
+    # Empty lists have no parameters
+    query =
+      from(s in "schema",
+        join: s2 in "schema2",
+        on: s.x == s2.x and s2.y not in ^[],
+        join: f in fragment("SELECT ? AS num", ^1),
+        on: s.x == f.num,
+        update: [set: [y: f.num]]
+      )
+
+    assert query |> plan(:update_all) |> update_all() ==
+             ~s{UPDATE `schema` AS s0, `schema2` AS s1, (SELECT ? AS num) AS f2 } <>
+               ~s{SET s0.`y` = f2.`num` } <>
+               ~s{WHERE ((s0.`x` = s1.`x`) AND (NOT (false))) AND (s0.`x` = f2.`num`)}
+  end
+
   defp values_text(values, types) do
     types = Map.to_list(types)
 

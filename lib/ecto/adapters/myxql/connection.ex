@@ -491,6 +491,8 @@ if Code.ensure_loaded?(MyXQL) do
     defp using_join(%{joins: []}, _kind, _sources), do: {[], []}
 
     defp using_join(%{joins: joins} = query, kind, sources) do
+      check_join_params!(query, kind)
+
       froms =
         Enum.map_intersperse(joins, ", ", fn
           %JoinExpr{source: %Ecto.SubQuery{params: [_ | _]}} ->
@@ -514,6 +516,36 @@ if Code.ensure_loaded?(MyXQL) do
 
       {[?,, ?\s | froms], wheres}
     end
+
+    # MySQL parameters are positional. The join sources are emitted before
+    # SET and the join conditions are emitted in WHERE but the planner numbers
+    # the parameters in updates first and then per join, source before condition.
+    # So a join source can only have parameters if there are none before it.
+    defp check_join_params!(%{joins: joins, updates: updates} = query, kind) do
+      Enum.reduce(joins, has_params?(updates), fn %{source: source, on: on}, params_before? ->
+        if params_before? and has_params?(source) do
+          error!(
+            query,
+            "MySQL adapter does not support fragments or values lists with parameters " <>
+              "in #{kind} joins if there are parameters in the updates or in the " <>
+              "conditions of previous joins"
+          )
+        end
+
+        params_before? or has_params?(on)
+      end)
+    end
+
+    # Empty interpolated lists, as in "x in ^[]", have no parameters
+    defp has_params?({:^, _, [_, 0]}), do: false
+    defp has_params?({:^, _, _}), do: true
+    defp has_params?({:values, _, _}), do: true
+    defp has_params?(%Ecto.SubQuery{params: params}), do: params not in [nil, []]
+    defp has_params?(%{expr: expr}), do: has_params?(expr)
+    defp has_params?(%Ecto.Query.Tagged{value: value}), do: has_params?(value)
+    defp has_params?(list) when is_list(list), do: Enum.any?(list, &has_params?/1)
+    defp has_params?(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> has_params?()
+    defp has_params?(_), do: false
 
     defp join(%{joins: []}, _sources), do: []
 
