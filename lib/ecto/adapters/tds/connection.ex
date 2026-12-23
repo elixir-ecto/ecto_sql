@@ -1318,7 +1318,7 @@ if Code.ensure_loaded?(Tds) do
 
       [
         [
-          if_check_constraint_exists(
+          if_constraint_exists(
             command == :drop_if_exists,
             constraint.name,
             constraint.prefix
@@ -1983,10 +1983,10 @@ if Code.ensure_loaded?(Tds) do
       ])
     end
 
-    defp if_check_constraint_exists(condition, name, prefix) do
+    defp if_constraint_exists(condition, name, prefix) do
       if_do(condition, [
-        "IF NOT EXISTS (SELECT * ",
-        "FROM [INFORMATION_SCHEMA].[CHECK_CONSTRAINTS] ",
+        "IF EXISTS (SELECT * ",
+        "FROM [INFORMATION_SCHEMA].[TABLE_CONSTRAINTS] ",
         "WHERE [CONSTRAINT_NAME] = N'#{name}'",
         if_do(prefix != nil, [
           " AND [CONSTRAINT_SCHEMA] = N'#{prefix}'"

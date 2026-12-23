@@ -1824,8 +1824,8 @@ defmodule Ecto.Adapters.TdsTest do
 
     assert execute_ddl(drop) ==
              [
-               "IF NOT EXISTS (" <>
-                 "SELECT * FROM [INFORMATION_SCHEMA].[CHECK_CONSTRAINTS] " <>
+               "IF EXISTS (" <>
+                 "SELECT * FROM [INFORMATION_SCHEMA].[TABLE_CONSTRAINTS] " <>
                  "WHERE [CONSTRAINT_NAME] = N'price_must_be_positive') " <>
                  "ALTER TABLE [products] DROP CONSTRAINT [price_must_be_positive]; "
              ]
@@ -1835,8 +1835,8 @@ defmodule Ecto.Adapters.TdsTest do
 
     assert execute_ddl(drop) ==
              [
-               "IF NOT EXISTS (" <>
-                 "SELECT * FROM [INFORMATION_SCHEMA].[CHECK_CONSTRAINTS] " <>
+               "IF EXISTS (" <>
+                 "SELECT * FROM [INFORMATION_SCHEMA].[TABLE_CONSTRAINTS] " <>
                  "WHERE [CONSTRAINT_NAME] = N'price_must_be_positive' " <>
                  "AND [CONSTRAINT_SCHEMA] = N'foo') " <>
                  "ALTER TABLE [foo].[products] DROP CONSTRAINT [price_must_be_positive]; "
