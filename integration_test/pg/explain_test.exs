@@ -50,6 +50,26 @@ defmodule Ecto.Integration.ExplainTest do
     end
   end
 
+  test "explain with fallback generic plan can be used after an error" do
+    # EXPLAIN option TIMING requires ANALYZE
+    assert_raise Postgrex.Error, ~r/TIMING requires ANALYZE/, fn ->
+      TestRepo.explain(:all, Post, plan: :fallback_generic, timing: true)
+    end
+
+    assert TestRepo.explain(:all, Post, plan: :fallback_generic) =~ "posts"
+  end
+
+  test "explain with fallback generic plan outside of a transaction" do
+    alias Ecto.Integration.PoolRepo
+    opts = [plan: :fallback_generic, wrap_in_transaction: false]
+
+    PoolRepo.checkout(fn ->
+      assert {:error, %Postgrex.Error{}} = PoolRepo.explain(:all, Post, [timing: true] ++ opts)
+      assert {:ok, explain} = PoolRepo.explain(:all, Post, opts)
+      assert explain =~ "posts"
+    end)
+  end
+
   test "explain with custom plan" do
     # when using custom plan, values are used instead of placeholders. i.e. 1 instead of $1
     query = from p in Post, where: p.visits == ^1 and p.title == ^"title"

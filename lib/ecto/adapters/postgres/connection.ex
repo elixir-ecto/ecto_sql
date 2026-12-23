@@ -506,11 +506,18 @@ if Code.ensure_loaded?(Postgrex) do
     defp fallback_generic_query(conn, queries, opts) do
       {prepare, set, execute, deallocate} = queries
 
+      # Prepared statements are not transactional, so it must be deallocated even
+      # if explain fails. In a transaction, the savepoint keeps it usable for that.
+      execute_opts =
+        if match?(%DBConnection{}, conn) and DBConnection.status(conn) == :transaction,
+          do: [mode: :savepoint] ++ opts,
+          else: opts
+
       with {:ok, _} <- query(conn, prepare, [], opts),
            {:ok, _} <- query(conn, set, [], opts),
-           {:ok, result} <- query(conn, execute, [], opts),
+           result = query(conn, execute, [], execute_opts),
            {:ok, _} <- query(conn, deallocate, [], opts) do
-        {:ok, result}
+        result
       end
     end
 
