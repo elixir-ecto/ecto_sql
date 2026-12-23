@@ -28,4 +28,27 @@ defmodule Ecto.Integration.MyXQLTypeTest do
              false
            ]
   end
+
+  test "cast to binary and time_usec" do
+    TestRepo.insert!(%Ecto.Integration.Post{title: "hello"})
+    time = ~T[01:02:03.123456]
+
+    query =
+      from p in Ecto.Integration.Post, select: {type(p.title, :binary), type(^time, :time_usec)}
+
+    assert TestRepo.all(query) == [{"hello", time}]
+  end
+
+  @tag :values_list
+  test "values list with boolean, binary and time_usec" do
+    types = %{bool: :boolean, bin: :binary, time: :time_usec}
+
+    values = [
+      %{bool: true, bin: <<0, 255>>, time: ~T[01:02:03.123456]},
+      %{bool: false, bin: "", time: ~T[00:00:00.000000]},
+      %{bool: nil, bin: "a", time: nil}
+    ]
+
+    assert TestRepo.all(from(v in values(values, types))) == values
+  end
 end

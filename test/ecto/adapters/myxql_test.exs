@@ -802,6 +802,16 @@ defmodule Ecto.Adapters.MyXQLTest do
     assert all(query) == ~s{SELECT CAST(? AS char) FROM `schema` AS s0}
   end
 
+  test "binary type" do
+    query = Schema |> select([r], type(r.x, :binary)) |> plan()
+    assert all(query) == ~s{SELECT CAST(s0.`x` AS binary) FROM `schema` AS s0}
+  end
+
+  test "time_usec type" do
+    query = Schema |> select([], type(^~T[01:02:03.123456], :time_usec)) |> plan()
+    assert all(query) == ~s{SELECT CAST(? AS time(6)) FROM `schema` AS s0}
+  end
+
   test "boolean type true is cast with an if" do
     query = Schema |> select([], type(^true, :boolean)) |> plan()
     assert all(query) == ~s{SELECT IF(?, TRUE, FALSE) FROM `schema` AS s0}
@@ -1657,6 +1667,16 @@ defmodule Ecto.Adapters.MyXQLTest do
                ~s{FROM (#{from_values_text}) AS v0 (#{field_names}) } <>
                ~s{INNER JOIN (#{join_values_text}) AS v1 (#{field_names}) ON v0.`bid` = v1.`bid` } <>
                ~s{WHERE (v0.`num` = ?)}
+  end
+
+  test "values list: types without a direct cast" do
+    values = [%{bin: <<0, 255>>, bool: true, time: ~T[01:02:03.123456]}]
+    types = %{bin: :binary, bool: :boolean, time: :time_usec}
+    query = from(v in values(values, types), select: v.bool) |> plan() |> all()
+
+    values_text = values_text(values, %{bin: "binary", bool: "signed", time: "time(6)"})
+    fields = Enum.map_join(types, ",", fn {field, _} -> "`#{field}`" end)
+    assert query == ~s{SELECT v0.`bool` FROM (#{values_text}) AS v0 (#{fields})}
   end
 
   test "values list: delete_all" do
