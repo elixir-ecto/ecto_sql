@@ -1732,6 +1732,19 @@ defmodule Ecto.Adapters.MyXQLTest do
     assert query == ~s{SELECT s0.`x` FROM `schema` AS s0}
   end
 
+  test "unique constraint name if the duplicate value contains the error message" do
+    error = fn message ->
+      %MyXQL.Error{mysql: %{code: 1062, name: :ER_DUP_ENTRY}, message: message}
+    end
+
+    message = "Duplicate entry 'a for key 'b'' for key 'posts.posts_title_index'"
+
+    assert SQL.to_constraints(error.(message), source: "posts") == [unique: "posts_title_index"]
+
+    message = "Duplicate entry 'a' for key 'posts_title_index'"
+    assert SQL.to_constraints(error.(message), []) == [unique: "posts_title_index"]
+  end
+
   # DDL
 
   import Ecto.Migration,

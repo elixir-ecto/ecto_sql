@@ -66,7 +66,9 @@ if Code.ensure_loaded?(MyXQL) do
 
     @impl true
     def to_constraints(%MyXQL.Error{mysql: %{name: :ER_DUP_ENTRY}, message: message}, opts) do
-      with [_, quoted] <- :binary.split(message, " for key "),
+      # The duplicate value comes before the key name and may contain " for key " too
+      with [_, _ | _] = parts <- :binary.split(message, " for key ", [:global]),
+           quoted = List.last(parts),
            [_, index | _] <- :binary.split(quoted, @quotes, [:global]) do
         [unique: strip_source(index, opts[:source])]
       else
