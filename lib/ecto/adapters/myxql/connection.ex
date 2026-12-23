@@ -1132,7 +1132,7 @@ if Code.ensure_loaded?(MyXQL) do
       [
         [
           "ALTER TABLE ",
-          quote_table(index.table),
+          quote_table(index.prefix, index.table),
           " RENAME INDEX ",
           quote_name(index.name),
           " TO ",

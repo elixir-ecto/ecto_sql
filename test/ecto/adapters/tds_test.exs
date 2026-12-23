@@ -2024,6 +2024,16 @@ defmodule Ecto.Adapters.TdsTest do
            ]
   end
 
+  test "rename index with prefix" do
+    rename =
+      {:rename, index(:people, [:name], name: "persons_name_index", prefix: "foo"),
+       "people_name_index"}
+
+    assert execute_ddl(rename) == [
+             ~s|sp_rename N'foo.people.persons_name_index', N'people_name_index', N'INDEX'|
+           ]
+  end
+
   describe "prepare_params/1" do
     test "prepares string params" do
       assert SQL.prepare_params(["string", "string" <> <<0>>]) == [

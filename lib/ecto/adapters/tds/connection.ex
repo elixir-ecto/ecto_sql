@@ -1280,7 +1280,9 @@ if Code.ensure_loaded?(Tds) do
       [
         [
           "sp_rename ",
-          "N'#{current_index.table}.#{current_index.name}', ",
+          "N'",
+          unquoted_name(current_index.prefix, current_index.table, current_index.name),
+          "', ",
           "N'#{new_name}', ",
           "N'INDEX'"
         ]

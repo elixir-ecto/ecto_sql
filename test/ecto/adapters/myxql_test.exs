@@ -2401,6 +2401,16 @@ defmodule Ecto.Adapters.MyXQLTest do
            ]
   end
 
+  test "rename index with prefix" do
+    rename =
+      {:rename, index(:people, [:name], name: "persons_name_index", prefix: "foo"),
+       "people_name_index"}
+
+    assert execute_ddl(rename) == [
+             ~s|ALTER TABLE `foo`.`people` RENAME INDEX `persons_name_index` TO `people_name_index`|
+           ]
+  end
+
   test "rename table" do
     rename = {:rename, table(:posts), table(:new_posts)}
     assert execute_ddl(rename) == [~s|RENAME TABLE `posts` TO `new_posts`|]
