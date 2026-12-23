@@ -1338,7 +1338,8 @@ if Code.ensure_loaded?(Tds) do
           "EXEC sp_rename '",
           unquoted_name(current_table.prefix, current_table.name),
           "', '",
-          unquoted_name(new_table.prefix, new_table.name),
+          # sp_rename expects a one-part name and keeps the table in its schema
+          unquoted_name(new_table.name),
           "'"
         ]
       ]

@@ -1858,7 +1858,7 @@ defmodule Ecto.Adapters.TdsTest do
 
   test "rename table with prefix" do
     rename = {:rename, table(:posts, prefix: "foo"), table(:new_posts, prefix: "foo")}
-    assert execute_ddl(rename) == [~s|EXEC sp_rename 'foo.posts', 'foo.new_posts'|]
+    assert execute_ddl(rename) == [~s|EXEC sp_rename 'foo.posts', 'new_posts'|]
   end
 
   test "rename column" do
