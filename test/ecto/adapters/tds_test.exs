@@ -1761,6 +1761,17 @@ defmodule Ecto.Adapters.TdsTest do
     assert execute_ddl(alter) == ["ALTER TABLE [posts] DROP COLUMN [my_pk]" |> remove_newlines]
   end
 
+  test "alter table remove/3 with reference" do
+    alter =
+      {:alter, table(:posts, prefix: "foo"),
+       [{:remove, :author_id, %Reference{table: :authors, prefix: "foo"}, []}]}
+
+    assert execute_ddl(alter) == [
+             "ALTER TABLE [foo].[posts] DROP CONSTRAINT [posts_author_id_fkey]; " <>
+               "ALTER TABLE [foo].[posts] DROP COLUMN [author_id]; "
+           ]
+  end
+
   test "alter table with invalid reference opts" do
     alter =
       {:alter, table(:posts),

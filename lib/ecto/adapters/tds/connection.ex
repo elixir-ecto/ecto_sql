@@ -1503,6 +1503,13 @@ if Code.ensure_loaded?(Tds) do
       [statement_prefix, "DROP COLUMN ", quote_name(name), "; "]
     end
 
+    defp column_change(statement_prefix, table, {:remove, name, %Reference{} = ref, _opts}) do
+      [
+        drop_constraint_from_expr(ref, table, name, statement_prefix),
+        [statement_prefix, "DROP COLUMN ", quote_name(name), "; "]
+      ]
+    end
+
     defp column_change(statement_prefix, _table, {:remove, name, _type, _opts}),
       do: [statement_prefix, "DROP COLUMN ", quote_name(name)]
 
