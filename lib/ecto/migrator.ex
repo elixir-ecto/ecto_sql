@@ -786,11 +786,7 @@ defmodule Ecto.Migrator do
   end
 
   defp do_direction(:up, repo, version, mod, opts) do
-    conditional_lock_for_migrations(mod, version, repo, opts, fn config, versions ->
-      unless version in versions do
-        do_up(repo, config, version, mod, opts)
-      end
-    end)
+    up(repo, version, mod, opts) == :ok
   end
 
   defp do_direction(:down, repo, version, mod, opts) do

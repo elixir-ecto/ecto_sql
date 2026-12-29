@@ -900,6 +900,32 @@ defmodule Ecto.MigratorTest do
       assert run(TestRepo, [{1, ChangeMigration}], :up, all: true, log: false) == []
     end
 
+    test "upwards migrations warn when a newer migration has already run" do
+      log =
+        capture_log(fn ->
+          assert run(TestRepo, [{0, ChangeMigration}, {13, UpDownMigration}], :up,
+                   all: true,
+                   log: false
+                 ) == [0, 13]
+        end)
+
+      assert log =~ "You are running migration 0 but"
+      refute log =~ "You are running migration 13 but"
+    end
+
+    test "upwards migrations raise in strict mode when a newer migration has already run" do
+      assert_raise Ecto.MigrationError, ~r/You are running migration 0 but/, fn ->
+        run(TestRepo, [{0, ChangeMigration}, {13, UpDownMigration}], :up,
+          all: true,
+          log: false,
+          strict_version_order: true
+        )
+      end
+
+      refute {0, nil} in MigrationsAgent.get()
+      refute {13, nil} in MigrationsAgent.get()
+    end
+
     test "downwards migrations skips migrations that are already down" do
       assert run(TestRepo, [{1, ChangeMigration}, {4, UpDownMigration}], :down,
                all: true,
