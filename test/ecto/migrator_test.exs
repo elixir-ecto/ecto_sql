@@ -475,7 +475,7 @@ defmodule Ecto.MigratorTest do
     assert capture_log(fn ->
              assert up(TestRepo, 0, Migration, log: false) == :ok
            end) =~
-             "You are running migration 0 but an older migration with version 3 has already run"
+             "You are running migration 0 but a newer migration with version 3 has already run"
 
     assert up(TestRepo, 1, Migration, log: false) == :already_up
     assert up(TestRepo, 10, ChangeMigration, log: false) == :ok

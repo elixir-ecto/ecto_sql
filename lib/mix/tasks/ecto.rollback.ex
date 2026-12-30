@@ -100,9 +100,6 @@ defmodule Mix.Tasks.Ecto.Rollback do
 
     * `--step`, `-n` - revert n migrations
 
-    * `--strict-version-order` - abort when applying a migration with old
-      timestamp (otherwise it emits a warning)
-
     * `--to` - revert all migrations down to and including version
 
     * `--to-exclusive` - revert all migrations down to and excluding version

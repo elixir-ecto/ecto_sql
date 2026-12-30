@@ -251,7 +251,7 @@ defmodule Ecto.Migrator do
           latest = Enum.max(versions)
 
           message = """
-          You are running migration #{version} but an older \
+          You are running migration #{version} but a newer \
           migration with version #{latest} has already run.
 
           This can be an issue if you have already ran #{latest} in production \
@@ -790,11 +790,7 @@ defmodule Ecto.Migrator do
   end
 
   defp do_direction(:down, repo, version, mod, opts) do
-    conditional_lock_for_migrations(mod, version, repo, opts, fn config, versions ->
-      if version in versions do
-        do_down(repo, config, version, mod, opts)
-      end
-    end)
+    down(repo, version, mod, opts) == :ok
   end
 
   defp verbose_schema_migration(repo, reason, fun) do
