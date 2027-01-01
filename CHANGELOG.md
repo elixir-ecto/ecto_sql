@@ -1,11 +1,5 @@
 # Changelog for v3.x
 
-## Unreleased
-
-### Bug fixes
-
-  * [migrator] Raise on a negative `:step` instead of running the last pending migration
-
 ## v3.15.0 (2026-11-30)
 
 ### Enhancements
