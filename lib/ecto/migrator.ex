@@ -468,7 +468,14 @@ defmodule Ecto.Migrator do
             pending_to_exclusive(versions, migration_source, direction, to_exclusive)
 
           step = opts[:step] ->
-            pending_step(versions, migration_source, direction, step)
+            if is_integer(step) and step >= 0 do
+              pending_step(versions, migration_source, direction, step)
+            else
+              {:error,
+               ArgumentError.exception(
+                 "expected :step to be a non-negative integer, got: #{inspect(step)}"
+               )}
+            end
 
           true ->
             {:error,
