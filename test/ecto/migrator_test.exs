@@ -694,6 +694,17 @@ defmodule Ecto.MigratorTest do
       end)
     end
 
+    test "stepwise migrations reject a negative step" do
+      in_tmp(fn path ->
+        create_migration("13_step_negative1.exs")
+        create_migration("14_step_negative2.exs")
+
+        assert_raise ArgumentError, ~r/expected :step to be a non-negative integer/, fn ->
+          run(TestRepo, path, :up, step: -1, log: false)
+        end
+      end)
+    end
+
     test "version migrations stop before all have been run" do
       in_tmp(fn path ->
         create_migration("13_version_premature_end1.exs")
