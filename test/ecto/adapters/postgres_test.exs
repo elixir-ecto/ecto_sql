@@ -1377,6 +1377,7 @@ defmodule Ecto.Adapters.PostgresTest do
     query =
       from(e in Schema,
         where: e.x == 123,
+        or_where: e.y == 456,
         update: [set: [x: 0]],
         join: q in Schema2,
         on: e.x == q.z
@@ -1385,7 +1386,7 @@ defmodule Ecto.Adapters.PostgresTest do
 
     assert update_all(query) ==
              ~s{UPDATE "schema" AS s0 SET "x" = 0 FROM "schema2" AS s1 } <>
-               ~s{WHERE (s0."x" = s1."z") AND (s0."x" = 123)}
+               ~s{WHERE (((s0."x" = 123)) OR (s0."y" = 456)) AND (s0."x" = s1."z")}
   end
 
   test "update all with returning" do
@@ -1495,17 +1496,24 @@ defmodule Ecto.Adapters.PostgresTest do
     assert delete_all(query) ==
              ~s{DELETE FROM "schema" AS s0 USING "schema2" AS s1 WHERE (s0."x" = s1."z")}
 
-    query = from(e in Schema, where: e.x == 123, join: q in Schema2, on: e.x == q.z) |> plan()
+    query =
+      from(e in Schema,
+        where: e.x == 123,
+        or_where: e.y == 456,
+        join: q in Schema2,
+        on: e.x == q.z
+      )
+      |> plan()
 
     assert delete_all(query) ==
-             ~s{DELETE FROM "schema" AS s0 USING "schema2" AS s1 WHERE (s0."x" = s1."z") AND (s0."x" = 123)}
+             ~s{DELETE FROM "schema" AS s0 USING "schema2" AS s1 WHERE (((s0."x" = 123)) OR (s0."y" = 456)) AND (s0."x" = s1."z")}
 
     query =
       from(e in Schema, where: e.x == 123, join: assoc(e, :comments), join: assoc(e, :permalink))
       |> plan()
 
     assert delete_all(query) ==
-             ~s{DELETE FROM "schema" AS s0 USING "schema2" AS s1, "schema3" AS s2 WHERE (s1."z" = s0."x") AND (s2."id" = s0."y") AND (s0."x" = 123)}
+             ~s{DELETE FROM "schema" AS s0 USING "schema2" AS s1, "schema3" AS s2 WHERE (s0."x" = 123) AND (s1."z" = s0."x") AND (s2."id" = s0."y")}
   end
 
   test "delete all with returning" do
@@ -2131,7 +2139,7 @@ defmodule Ecto.Adapters.PostgresTest do
     assert query ==
              ~s{DELETE FROM "schema" AS s0 } <>
                ~s{USING (#{values_text}) AS v1 (#{fields}) } <>
-               ~s{WHERE (s0."x" = v1."num") AND (v1."num" = $5)}
+               ~s{WHERE (v1."num" = $5) AND (s0."x" = v1."num")}
   end
 
   test "values list: update_all" do
@@ -2156,7 +2164,7 @@ defmodule Ecto.Adapters.PostgresTest do
     assert query ==
              ~s{UPDATE "schema" AS s0 SET "y" = v1."num" } <>
                ~s{FROM (#{values_text}) AS v1 (#{fields}) } <>
-               ~s{WHERE (s0."x" = v1."num") AND (v1."num" = $5)}
+               ~s{WHERE (v1."num" = $5) AND (s0."x" = v1."num")}
   end
 
   defp values_text(values, types, ix) do

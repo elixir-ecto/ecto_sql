@@ -229,7 +229,7 @@ if Code.ensure_loaded?(Postgrex) do
       prefix = prefix || ["UPDATE ", from, " AS ", name | " SET "]
       fields = update_fields(query, sources)
       {join, wheres} = using_join(query, :update_all, "FROM", sources)
-      where = where(%{query | wheres: wheres ++ query.wheres}, sources)
+      where = where(%{query | wheres: query.wheres ++ wheres}, sources)
 
       [cte, prefix, fields, join, where | returning(query, sources)]
     end
@@ -241,7 +241,7 @@ if Code.ensure_loaded?(Postgrex) do
       {from, name} = get_source(query, sources, 0, from)
 
       {join, wheres} = using_join(query, :delete_all, "USING", sources)
-      where = where(%{query | wheres: wheres ++ query.wheres}, sources)
+      where = where(%{query | wheres: query.wheres ++ wheres}, sources)
 
       [cte, "DELETE FROM ", from, " AS ", name, join, where | returning(query, sources)]
     end
