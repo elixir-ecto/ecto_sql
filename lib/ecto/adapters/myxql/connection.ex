@@ -162,7 +162,7 @@ if Code.ensure_loaded?(MyXQL) do
 
       {join, wheres} = using_join(query, :update_all, sources)
       prefix = prefix || ["UPDATE ", from, " AS ", name, join, " SET "]
-      where = where(%{query | wheres: wheres ++ query.wheres}, sources)
+      where = where(%{query | wheres: query.wheres ++ wheres}, sources)
 
       [cte, prefix, fields | where]
     end

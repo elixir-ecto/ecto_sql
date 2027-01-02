@@ -1047,6 +1047,7 @@ defmodule Ecto.Adapters.MyXQLTest do
     query =
       from(e in Schema,
         where: e.x == 123,
+        or_where: e.y == 456,
         update: [set: [x: 0]],
         join: q in Schema2,
         on: e.x == q.z
@@ -1055,7 +1056,7 @@ defmodule Ecto.Adapters.MyXQLTest do
 
     assert update_all(query) ==
              ~s{UPDATE `schema` AS s0, `schema2` AS s1 } <>
-               ~s{SET s0.`x` = 0 WHERE (s0.`x` = s1.`z`) AND (s0.`x` = 123)}
+               ~s{SET s0.`x` = 0 WHERE (((s0.`x` = 123)) OR (s0.`y` = 456)) AND (s0.`x` = s1.`z`)}
 
     assert_raise ArgumentError, ":select is not supported in update_all by MySQL", fn ->
       query = from(e in Schema, where: e.x == 123, select: e.x)
@@ -1701,7 +1702,7 @@ defmodule Ecto.Adapters.MyXQLTest do
     assert query ==
              ~s{UPDATE `schema` AS s0, } <>
                ~s{(#{values_text}) AS v1 (#{fields}) } <>
-               ~s{SET s0.`y` = v1.`num` WHERE (s0.`x` = v1.`num`) AND (v1.`num` = ?)}
+               ~s{SET s0.`y` = v1.`num` WHERE (v1.`num` = ?) AND (s0.`x` = v1.`num`)}
   end
 
   defp values_text(values, types) do
